@@ -312,6 +312,26 @@ bool CProgressDialog::OnInit()
   if (!_hwndForTaskbar)
     _hwndForTaskbar = *this;
 
+  // Remove the window title bar using DWM API and window styles
+  LONG_PTR style = GetWindowLongPtr(*this, GWL_STYLE);
+  style &= ~(WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX);
+  SetWindowLongPtr(*this, GWL_STYLE, style);
+  SetWindowPos(*this, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+
+  // 设置圆角
+  if (HMODULE hDwm = LoadLibraryW(L"dwmapi.dll")) {
+    typedef HRESULT(WINAPI *DwmSetWindowAttribute_t)(HWND, DWORD, LPCVOID, DWORD);
+    auto DwmSetWindowAttribute = (DwmSetWindowAttribute_t)GetProcAddress(hDwm, "DwmSetWindowAttribute");
+    if (DwmSetWindowAttribute) {
+      DWORD corner = DWMWCP_ROUND;
+      DwmSetWindowAttribute(*this, DWMWA_WINDOW_CORNER_PREFERENCE, &corner, sizeof(corner));
+      // 设置阴影和背景材质
+      DWORD backdrop = DWMSBT_MAINWINDOW;
+      DwmSetWindowAttribute(*this, DWMWA_SYSTEMBACKDROP_TYPE, &backdrop, sizeof(backdrop));
+    }
+    FreeLibrary(hDwm);
+  }
+
   MileAllowNonClientDefaultDrawingForWindow(*this, FALSE);
 
   MARGINS margins = { -1 };
@@ -782,9 +802,9 @@ void CProgressDialog::UpdateStatInfo(bool showAll)
     }
 
     const UInt64 packSize   = CompressingMode ? outSize : inSize;
-    const UInt64 unpackSize = CompressingMode ? inSize : outSize;
+    const UInt64 unwrapSize = CompressingMode ? inSize : outSize;
 
-    if (IS_UNDEFINED_VAL(unpackSize) &&
+    if (IS_UNDEFINED_VAL(unwrapSize) &&
         IS_UNDEFINED_VAL(packSize))
     {
       // ShowSize(IDT_PROGRESS_PROCESSED_VAL, completed, _processed_Prev);
@@ -799,9 +819,9 @@ void CProgressDialog::UpdateStatInfo(bool showAll)
     }
     else
     {
-      // ShowSize(IDT_PROGRESS_PROCESSED_VAL, unpackSize, _processed_Prev);
+      // ShowSize(IDT_PROGRESS_PROCESSED_VAL, unwrapSize, _processed_Prev);
       // ShowSize(IDT_PROGRESS_PACKED_VAL, packSize, _packed_Prev);
-      winrt::hstring processedSize = ShowSize(unpackSize, _processed_Prev);
+      winrt::hstring processedSize = ShowSize(unwrapSize, _processed_Prev);
       if (processedSize != L"")
         m_progressPage.ProcessedText(processedSize);
 
@@ -810,11 +830,11 @@ void CProgressDialog::UpdateStatInfo(bool showAll)
         m_progressPage.PackedSizeText(packedSize);
 
       if (IS_DEFINED_VAL(packSize) &&
-          IS_DEFINED_VAL(unpackSize) &&
-          unpackSize != 0)
+          IS_DEFINED_VAL(unwrapSize) &&
+          unwrapSize != 0)
       {
         wchar_t s[32];
-        UInt64 ratio = packSize * 100 / unpackSize;
+        UInt64 ratio = packSize * 100 / unwrapSize;
         if (_ratio_Prev != ratio)
         {
           _ratio_Prev = ratio;

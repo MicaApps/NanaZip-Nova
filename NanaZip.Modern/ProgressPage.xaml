@@ -5,6 +5,7 @@
   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
   xmlns:local="using:NanaZip.Modern"
   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  Background="{ThemeResource SystemControlAcrylicWindowBrush}"
   mc:Ignorable="d">
 
   <Grid>
@@ -171,7 +172,6 @@
       </Grid>
     </StackPanel>
     <TextBox
-      Grid.Row="1"
       Margin="16,8,16,16"
       AcceptsReturn="True"
       IsReadOnly="True"
@@ -192,17 +192,18 @@
         HorizontalAlignment="Right"
         Orientation="Horizontal">
         <Button
-          Width="120"
-          Margin="4,16,4,16"
-          Click="BackgroundButtonClickedHandler"
-          Content="{x:Bind BackgroundButtonText, Mode=OneWay}"
-          Visibility="{x:Bind ShowBackgroundButton, Mode=OneWay}" />
-        <Button
+          Style="{ThemeResource AccentButtonStyle}"
           Width="120"
           Margin="4,16,4,16"
           Click="PauseButtonClickedHandler"
           Content="{x:Bind PauseButtonText, Mode=OneWay}"
           Visibility="{x:Bind ShowPauseButton, Mode=OneWay}" />
+        <Button
+          Width="120"
+          Margin="4,16,4,16"
+          Click="BackgroundButtonClickedHandler"
+          Content="{x:Bind BackgroundButtonText, Mode=OneWay}"
+          Visibility="{x:Bind ShowBackgroundButton, Mode=OneWay}" />
         <Button
           Width="120"
           Margin="4,16,4,16"
